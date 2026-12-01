@@ -102,8 +102,7 @@ app.use((req, res, next) => {
 
   // Don't instrument Prometheus' own scrape requests (every 5s) - they would
   // dominate the request-rate graph and dilute the error-rate ratio.
-  if (req.path === '/metrics') return next();
-
+  if (req.path === '/metrics' || req.path === '/health') return next();
   const start = process.hrtime.bigint();
   httpRequestsInFlight.inc();
 
