@@ -1,0 +1,19 @@
+{
+  "name": "telemetry-alerting",
+  "version": "1.0.0",
+  "description": "Express service instrumented with structured JSON logs (pino) and Prometheus RED metrics (prom-client).",
+  "main": "src/server.js",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pino": "^9.5.0",
+    "prom-client": "^15.1.3"
+  }
+}
