@@ -82,28 +82,44 @@ for i in $(seq 1 2000); do curl -s -o /dev/null http://localhost:3000/api/error 
 
 ## 3. Observability Topology
 
-```mermaid
-%%{init: {"flowchart": {"htmlLabels": false}}}%%
-flowchart TD
-    client["curl / browser / scripts/load.js"] -->|HTTP requests| mw
-
-    subgraph app["web-app (Express, :3000)"]
-        mw["correlation-ID middleware"]
-        mw --> pino["pino<br/>JSON logs on stdout"]
-        mw --> prom["prom-client metrics<br/>http_requests_total<br/>http_request_duration_seconds<br/>http_requests_in_flight"]
-        prom --> metrics["GET /metrics<br/>(metrics exposer)"]
-    end
-
-    pino --> logs["docker compose logs<br/>(log aggregator; Loki/ELK in production)"]
-    metrics -->|scrape every 5s| tsdb
-
-    subgraph prometheus["Prometheus (:9090)"]
-        tsdb["time-series DB"]
-        rules["rule engine (alerts.yml)<br/>HighErrorRate / HighLatencyP95 / MetricsScrapeFailing<br/>INACTIVE → PENDING → FIRING"]
-        tsdb --> rules
-    end
-
-    tsdb -->|PromQL queries| grafana["Grafana (:3001)<br/>Web App - RED Metrics"]
+```text
+ curl / browser / scripts/load.js
+                 |
+                 | HTTP requests
+                 v
++------------------------------------------+
+| web-app  (Express, :3000)                |
+|                                          |
+|   correlation-ID middleware              |
+|     |                                    |
+|     +--> pino --> JSON logs on stdout ---+---> docker compose logs
+|     |                                    |     (log aggregator; Loki/ELK
+|     +--> prom-client metrics             |      in production)
+|            http_requests_total           |
+|            http_request_duration_seconds |
+|            http_requests_in_flight       |
+|                                          |
+|   GET /metrics  (metrics exposer)        |
++------------------------------------------+
+                 |
+                 | scrape every 5s
+                 v
++------------------------------------------+
+| Prometheus  (:9090)                      |
+|   time-series DB                         |
+|   rule engine (alerts.yml)               |
+|     HighErrorRate                        |
+|     HighLatencyP95                       |
+|     MetricsScrapeFailing                 |
+|   INACTIVE --> PENDING --> FIRING        |
++------------------------------------------+
+                 |
+                 | PromQL queries
+                 v
++------------------------------------------+
+| Grafana  (:3001)                         |
+|   "Web App - RED Metrics" dashboard      |
++------------------------------------------+
 ```
 
 | Component | File(s) |
