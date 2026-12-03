@@ -83,6 +83,7 @@ for i in $(seq 1 2000); do curl -s -o /dev/null http://localhost:3000/api/error 
 ## 3. Observability Topology
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
 flowchart TD
     client["curl / browser / scripts/load.js"] -->|HTTP requests| mw
 
