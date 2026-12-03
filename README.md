@@ -10,3 +10,4 @@
 | WK7 | Pulse Data: Polyglot Persistence (PostgreSQL + MongoDB) | [Code](WK7/pulse-data) |
 | WK8 | Asynchronous REST API & Redis/BullMQ Message Queue | [Code](WK8/async-api-queue) |
 | WK9 | Distributed Caching & Auto-Scaling (Redis + NGINX) | [Code](https://github.com/makayo/AD371_APP_ARCH/tree/main/WK9/scalable-api-cache) |
+| WK10 | Telemetry, Observability Pipelines & Actionable Alerting (Prometheus + Grafana) | [Code](WK10/telemetry-alerting) |
