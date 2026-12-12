@@ -11,3 +11,4 @@
 | WK8 | Asynchronous REST API & Redis/BullMQ Message Queue | [Code](WK8/async-api-queue) |
 | WK9 | Distributed Caching & Auto-Scaling (Redis + NGINX) | [Code](https://github.com/makayo/AD371_APP_ARCH/tree/main/WK9/scalable-api-cache) |
 | WK10 | Telemetry, Observability Pipelines & Actionable Alerting (Prometheus + Grafana) | [Code](WK10/telemetry-alerting) |
+| WK11 | Unitwise: Cloud Cost Optimization & FinOps Dashboard (AWS) | [Code](https://github.com/makayo/AD371_APP_ARCH/tree/main/WK11/unitwise) · [Live app](https://makayo.github.io/AD371_APP_ARCH/WK11/unitwise/) |
