@@ -1,0 +1,23 @@
+services:
+  legacy:
+    build: .
+    command: ["python", "service.py"]
+    environment:
+      ROLE: legacy
+      PORT: '8000'
+  modern:
+    build: .
+    command: ["python", "service.py"]
+    environment:
+      ROLE: modern
+      PORT: '8000'
+  gateway:
+    build: .
+    ports:
+      - '127.0.0.1:8080:8080'
+    environment:
+      LEGACY_URL: http://legacy:8000
+      MODERN_URL: http://modern:8000
+    depends_on:
+      - legacy
+      - modern

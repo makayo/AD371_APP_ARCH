@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Strata | Migration Console</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #eaf4ff;
+            color: #19334f;
+            font: 16px system-ui, sans-serif;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: auto;
+            padding: 32px 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .eyebrow {
+            color: #486985;
+            font-size: 12px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            font-size: 38px;
+            margin: 8px 0;
+        }
+
+        h2 {
+            font-size: 20px;
+            margin-top: 0;
+        }
+
+        p {
+            color: #405e79;
+            line-height: 1.5;
+        }
+
+        .panel,
+        .card {
+            background: #ffffff;
+            border: 1px solid #c5ddf5;
+            border-radius: 16px;
+            padding: 22px;
+            min-width: 0;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin: 16px 0;
+        }
+
+        .diagram {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr auto 1fr;
+            align-items: center;
+            gap: 12px;
+            text-align: center;
+        }
+
+        .node {
+            border: 1px solid #a8cbea;
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        .legacy {
+            color: #925209;
+        }
+
+        .modern {
+            color: #08734e;
+        }
+
+        .error {
+            color: #b91c1c;
+        }
+
+        .tag {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .metric {
+            font-size: 30px;
+            font-weight: 700;
+            margin: 12px 0;
+        }
+
+        /* Button styles */
+
+        button {
+            background: #b8d8ff;
+            color: #173b64;
+            border: 0;
+            border-radius: 8px;
+            padding: 11px 15px;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 3px;
+
+            transition:
+                background 0.2s,
+                color 0.2s,
+                transform 0.15s,
+                box-shadow 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            background: #60a5fa;
+            color: #eaf4ff;
+            box-shadow: 0 0 12px #60a5fa40;
+        }
+
+        button:active:not(:disabled) {
+            background: #2563eb;
+            color: #ffffff;
+            transform: scale(0.95);
+        }
+
+        button:focus-visible {
+            outline: 2px solid #93c5fd;
+            outline-offset: 3px;
+        }
+
+        button:disabled {
+            cursor: wait;
+        }
+
+        button.loading {
+            background: #2563eb;
+            color: #ffffff;
+            box-shadow: 0 0 12px #2563eb50;
+        }
+
+        /* Routing button states */
+
+        #legacy,
+        #modern {
+            background: #dbeafe;
+            color: #405e79;
+        }
+
+        #legacy.active {
+            background: #f59e0b;
+            color: #111827;
+            box-shadow: 0 0 12px #f59e0b40;
+        }
+
+        #modern.active {
+            background: #10b981;
+            color: #111827;
+            box-shadow: 0 0 12px #10b98140;
+        }
+
+        #legacy:hover:not(:disabled),
+        #modern:hover:not(:disabled) {
+            filter: brightness(1.2);
+        }
+
+        #legacy:active:not(:disabled),
+        #modern:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+
+        #legacy.loading,
+        #modern.loading {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        /* Response payload */
+
+        pre {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            background: #eff7ff;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            min-height: 105px;
+        }
+
+        footer {
+            color: #486985;
+            font-size: 13px;
+            margin: 24px 0;
+        }
+
+        /* Mobile responsive layout */
+
+        @media (max-width: 650px) {
+            .grid,
+            .diagram {
+                grid-template-columns: 1fr;
+            }
+
+            .arrow {
+                transform: rotate(90deg);
+            }
+
+            h1 {
+                font-size: 30px;
+            }
+
+            main {
+                padding: 18px 12px;
+            }
+
+            .panel,
+            .card {
+                padding: 15px;
+            }
+
+            button {
+                width: 100%;
+                margin: 4px 0;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            button {
+                transition: none;
+            }
+
+            button:active {
+                transform: none;
+            }
+        }
+        /* Light blue surfaces */
+        .panel, .card { box-shadow: 0 4px 16px #245b8b0d; }
+        .node { background: #edf6ff; }
+        .node.legacy { background: #fff5df; border-color: #e6bd75; }
+        .node.modern { background: #e4f8ef; border-color: #90d5b7; }
+        .arrow { color: #527da5; }
+        pre { border: 1px solid #c5ddf5; }
+        button:hover:not(:disabled) { color: #10213a; }
+        #legacy.active { background: #f5bc57; }
+        #modern.active { background: #08734e; color: #ffffff; }
+    </style>
+</head>
+
+<body>
+    <main>
+
+        <!-- Header -->
+
+        <header>
+            <div>
+                <div class="eyebrow">
+                    Strangler Fig · Modernization Prototype
+                </div>
+
+                <h1>Strata</h1>
+
+                <p>One gateway. Two independent services.</p>
+            </div>
+
+            <button id="both">
+                Probe both routes
+            </button>
+        </header>
+
+        <!-- Architecture topology -->
+
+        <section class="panel">
+
+            <h2>Live routing topology</h2>
+
+            <div class="diagram">
+
+                <div class="node">
+                    Browser
+                    <br>
+                    <small>Same origin</small>
+                </div>
+
+                <div class="arrow">→</div>
+
+                <div class="node">
+                    API Gateway
+                    <br>
+                    <small>:8080</small>
+                </div>
+
+                <div class="arrow">→</div>
+
+                <div>
+                    <div class="node legacy">
+                        Legacy · Users
+                    </div>
+
+                    <div class="node modern" id="routeNode">
+                        Reading orders target...
+                    </div>
+                </div>
+
+            </div>
+
+            <p>
+                Orders can move between services without
+                changing the public URL.
+            </p>
+
+            <button id="legacy" aria-pressed="false">
+                Route orders to legacy
+            </button>
+
+            <button id="modern" aria-pressed="false">
+                Cut over to modern
+            </button>
+
+            <p id="routeStatus" role="status">
+                Reading routing state...
+            </p>
+
+        </section>
+
+        <!-- Service response cards -->
+
+        <div class="grid">
+
+            <!-- Legacy users -->
+
+            <section class="card" id="users">
+
+                <div class="tag legacy">
+                    USER DOMAIN
+                </div>
+
+                <h2>/api/users</h2>
+
+                <div class="metric" data-status>
+                    Not tested
+                </div>
+
+                <p data-meta>
+                    Awaiting request
+                </p>
+
+                <button data-probe>
+                    Probe users
+                </button>
+
+                <pre data-body>—</pre>
+
+            </section>
+
+            <!-- Modern orders -->
+
+            <section class="card" id="orders">
+
+                <div class="tag modern">
+                    ORDER DOMAIN
+                </div>
+
+                <h2>/api/orders</h2>
+
+                <div class="metric" data-status>
+                    Not tested
+                </div>
+
+                <p data-meta>
+                    Awaiting request
+                </p>
+
+                <button data-probe>
+                    Probe orders
+                </button>
+
+                <pre data-body>—</pre>
+
+            </section>
+
+        </div>
+
+        <!-- Fault isolation -->
+
+        <section class="panel">
+
+            <h2>Fault isolation lab</h2>
+
+            <p>
+                Stop the legacy container in your terminal,
+                then probe both routes.
+            </p>
+
+            <p>
+                Expected when orders target modern:
+                users → HTTP 502 and orders → HTTP 200.
+            </p>
+
+            <pre>docker compose stop legacy
+docker compose start legacy</pre>
+
+        </section>
+
+        <footer>
+            Local read-only demonstration · No production
+            authentication or persistent database · Browser
+            latency includes gateway overhead.
+        </footer>
+
+    </main>
+
+    <script>
+
+        const $ = selector => document.querySelector(selector);
+
+        let busy = false;
+
+        // Update button loading state
+
+        function setLoading(button, loading, label) {
+            button.classList.toggle('loading', loading);
+            button.textContent = label;
+            button.setAttribute('aria-busy', String(loading));
+        }
+
+        // Prevent overlapping requests and routing changes
+
+        async function runAction(button, loadingLabel, action) {
+            if (busy) return;
+
+            busy = true;
+
+            const originalLabel = button.textContent.trim();
+            const buttons = [...document.querySelectorAll('button')];
+
+            buttons.forEach(item => {
+                item.disabled = true;
+            });
+
+            setLoading(button, true, loadingLabel);
+
+            try {
+                await action();
+            } finally {
+                setLoading(button, false, originalLabel);
+
+                buttons.forEach(item => {
+                    item.disabled = false;
+                });
+
+                busy = false;
+            }
+        }
+
+        // Probe an API endpoint
+
+        async function probe(name) {
+
+            const card = $('#' + name);
+            const button = card.querySelector('[data-probe]');
+            const originalLabel = button.textContent.trim();
+            const start = performance.now();
+
+            setLoading(button, true, 'Probing ' + name + '...');
+
+            card.querySelector('[data-status]').textContent =
+                'Requesting...';
+
+            card.querySelector('[data-status]').className =
+                'metric';
+
+            try {
+
+                const response = await fetch('/api/' + name);
+
+                const data = await response.json();
+
+                const latency =
+                    (performance.now() - start).toFixed(1);
+
+                const source =
+                    response.headers.get('X-Served-By') || 'unknown';
+
+                card.querySelector('[data-status]').textContent =
+                    'HTTP ' + response.status;
+
+                card.querySelector('[data-status]').className =
+                    'metric ' + (
+                        !response.ok
+                            ? 'error'
+                            : source === 'legacy'
+                                ? 'legacy'
+                                : 'modern'
+                    );
+
+                card.querySelector('[data-meta]').textContent =
+                    `Served by ${source} · ${latency} ms`;
+
+                card.querySelector('[data-body]').textContent =
+                    JSON.stringify(data, null, 2);
+
+            } catch (error) {
+
+                card.querySelector('[data-status]').textContent =
+                    'Connection failed';
+
+                card.querySelector('[data-status]').className =
+                    'metric error';
+
+                card.querySelector('[data-meta]').textContent =
+                    'Gateway unreachable';
+
+                card.querySelector('[data-body]').textContent =
+                    String(error);
+
+            } finally {
+
+                setLoading(button, false, originalLabel);
+
+            }
+        }
+
+        // Retrieve or update gateway routing
+
+        async function state(target) {
+
+            try {
+
+                const options = target ? {
+                    method: 'POST',
+
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+
+                    body: JSON.stringify({
+                        orders: target
+                    })
+
+                } : {};
+
+                const response = await fetch(
+                    '/demo/route',
+                    options
+                );
+
+                if (!response.ok) {
+                    throw new Error('Routing update failed');
+                }
+
+                const data = await response.json();
+
+                const current = data.orders;
+
+                // Update routing status
+
+                $('#routeStatus').textContent =
+                    'Orders target: ' + current;
+
+                $('#routeStatus').className = current;
+
+                // Update architecture diagram
+
+                $('#routeNode').textContent =
+                    current.charAt(0).toUpperCase() +
+                    current.slice(1) + ' · Orders';
+
+                $('#routeNode').className =
+                    'node ' + current;
+
+                // Highlight active routing button
+
+                $('#legacy').classList.toggle(
+                    'active',
+                    current === 'legacy'
+                );
+
+                $('#modern').classList.toggle(
+                    'active',
+                    current === 'modern'
+                );
+
+                // Accessibility state
+
+                $('#legacy').setAttribute(
+                    'aria-pressed',
+                    String(current === 'legacy')
+                );
+
+                $('#modern').setAttribute(
+                    'aria-pressed',
+                    String(current === 'modern')
+                );
+
+                // Refresh orders after routing changes
+
+                if (target) {
+                    await probe('orders');
+                }
+
+            } catch (error) {
+
+                $('#routeStatus').textContent =
+                    String(error);
+
+                $('#routeStatus').className = 'error';
+
+            }
+        }
+
+        // Probe both endpoints
+
+        $('#both').onclick = () =>
+            runAction(
+                $('#both'),
+                'Probing both routes...',
+                () => Promise.all([
+                    probe('users'),
+                    probe('orders')
+                ])
+            );
+
+        // Individual probe buttons
+
+        for (const name of ['users', 'orders']) {
+
+            const button =
+                $('#' + name + ' [data-probe]');
+
+            button.onclick = () =>
+                runAction(
+                    button,
+                    'Probing ' + name + '...',
+                    () => probe(name)
+                ).finally(() => {
+                    button.textContent = 'Probe ' + name;
+                });
+        }
+
+        // Routing buttons
+
+        $('#legacy').onclick = () =>
+            runAction(
+                $('#legacy'),
+                'Routing to legacy...',
+                () => state('legacy')
+            );
+
+        $('#modern').onclick = () =>
+            runAction(
+                $('#modern'),
+                'Cutting over...',
+                () => state('modern')
+            );
+
+        // Initialize gateway routing state
+
+        runAction(
+            $('#both'),
+            'Connecting...',
+            () => state()
+        );
+    </script>
+</body>
+</html>

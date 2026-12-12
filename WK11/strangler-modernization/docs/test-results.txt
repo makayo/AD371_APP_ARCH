@@ -1,0 +1,11 @@
+test_cutover_rollback_preserve_contract (test_integration.Integration.test_cutover_rollback_preserve_contract) ... ok
+test_dashboard (test_integration.Integration.test_dashboard) ... ok
+test_invalid_routes (test_integration.Integration.test_invalid_routes) ... ok
+test_legacy_failure (test_integration.Integration.test_legacy_failure) ... ok
+test_modern_failure_manual_rollback (test_integration.Integration.test_modern_failure_manual_rollback) ... ok
+test_transparent_routing (test_integration.Integration.test_transparent_routing) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 10.344s
+
+OK
