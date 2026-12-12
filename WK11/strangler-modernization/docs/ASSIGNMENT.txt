@@ -1,0 +1,214 @@
+Assignment: Legacy Modernization: Strangler Fig Prototype & Migration Strategy
+Due: Sun Dec 13, 2026 11:59pm
+100 Points Possible
+Attempt 1
+In Progress
+NEXT UP: Submit Assignment
+
+Unlimited Attempts Allowed
+Available: Sep 28, 2026 12:00am until Dec 13, 2026 11:59pm
+Objective & Overview
+In enterprise engineering, rewriting a mission-critical legacy system from scratch in a "big bang" release almost always fails—it runs over budget, introduces regression bugs, and halts customer feature delivery for months or years. Instead, modern software architects rely on incremental modernization patterns (most notably the Strangler Fig Pattern) to systematically strangle legacy monoliths by peeling off business domains into cloud-native microservices or serverless functions behind an API routing proxy.
+
+When software engineers use AI tools to plan migrations and modernization code, LLMs frequently introduce critical anti-patterns:
+
+Recommending risky, all-or-nothing "big-bang" rewrites.
+Ignoring database decoupling and data synchronization during the transition period (e.g., dual-writing or Change Data Capture / Debezium).
+Failing to account for legacy session sharing, shared state, and routing edge cases.
+Hallucinating migration tool capabilities or suggesting deprecation of tools that are still required.
+In this assignment, you will:
+
+Analyze a legacy application profile (e.g., an on-premise monolithic e-commerce app, ticketing system, or inventory manager) and define an incremental modernization roadmap utilizing industry migration tools (e.g., AWS Application Migration Service, Azure Migrate, Docker, Kong/Envoy/Nginx API Gateway, Liquibase/Flyway).
+Implement a functional Strangler Fig Modernization Prototype containing:
+A simulated Legacy Monolith service handling existing routes (e.g., /api/legacy/orders and /api/legacy/users).
+A modernized Cloud-Native Microservice handling a newly extracted domain (e.g., /api/modern/inventory or a refactored /api/orders with updated schema/validation).
+A Reverse Proxy / API Gateway (Nginx, Traefik, or an Express/FastAPI gateway) dynamically routing traffic between the legacy backend and the modernized service.
+Use an AI tool to generate the initial architecture, migration plan, and gateway routing code.
+Audit and verify the AI-generated plan against enterprise modernization realities (incremental data migration, proxy routing, fallback mechanisms).
+Execute a structured Web Project QA test suite to prove routing transparency, zero-downtime cutover, and fault isolation.
+Submit your GitHub repository, live URL (if applicable), AI prompt log, and a video walkthrough demonstrating functionality and testing.
+Step-by-Step Instructions
+Step 1: Prompt the AI for an Initial Draft
+Select a legacy monolithic domain (e.g., a monolithic LAMP or Spring Boot retail system being migrated to containerized microservices).
+
+Sample Initial Prompt for Students to Copy & Adapt:
+
+Plaintext
+
+Act as an Enterprise Cloud Architect and Application Modernization specialist. I need to modernize a legacy on-premise monolithic web application using the Strangler Fig Pattern and containerized microservices.
+
+ 
+
+The Legacy Context:
+
+- Monolithic backend running user management, product catalog, and order processing in a single codebase with a shared database.
+
+- High deployment risk: deploying a small fix to the catalog risks breaking order checkout.
+
+ 
+
+The Assignment Deliverables:
+
+Modernization & Migration Assessment:
+   - A phased modernization roadmap (Phase 1: Ingress proxy setup, Phase 2: Domain extraction, Phase 3: Monolith decommissioning).
+
+   - Evaluation of at least two migration tools (e.g., AWS DMS / Debezium for database sync, AWS Application Migration Service / Docker for containerization).
+
+Working Strangler Fig Prototype (Node.js, Python, or Go via Docker Compose):
+   - Service A (Legacy Monolith): Serves /api/users and /api/orders (legacy implementation with simulated legacy response format).
+
+   - Service B (Modern Microservice): Serves modernized, optimized endpoints (e.g., /api/orders v2 or /api/inventory with faster response times and updated JSON schema).
+
+   - Service C (API Gateway / Reverse Proxy): An Nginx, Traefik, or lightweight gateway listening on a single public port (e.g., :8080) that transparently routes legacy traffic to Service A and migrated domain paths to Service B.
+
+Minimal Frontend or Dashboard:
+   - A web dashboard or client page that issues requests to the single gateway and displays whether each response was served by the 'Legacy Monolith' or the 'Modernized Microservice', including response latency.
+
+ 
+
+Provide the Docker Compose file, API gateway configuration, application source code for both services, and step-by-step setup commands.
+
+ 
+
+Step 2: Audit & Verify the AI Output (Modernization Reality Check)
+Before running the generated prototype, inspect the AI's output against this Modernization & Migration Audit Checklist:
+
+The "Big Bang" Hallucination: Did the AI propose shutting down the legacy system and rewriting everything simultaneously?
+Correction: Reject this approach. Verify that the proposal uses an incremental pattern (e.g., Strangler Fig) where legacy and modernized components coexist.
+Unified Ingress Boundary: Does the client interact with a single API Gateway endpoint, or did the AI require the client to change its base URLs to hit the new service directly?
+Correction: The API Gateway must shield clients from internal architectural refactoring. The public interface should remain consistent.
+Dual-Write / Data Decoupling Blind Spot: Did the AI address how data is synchronized between the legacy database and the newly extracted microservice database, or did it assume both services share the exact same legacy database tables indefinitely?
+Tool Viability: Are the evaluated migration tools (e.g., AWS DMS, Azure Migrate, Docker, Debezium) used in scenarios matching their actual design, or did the AI hallucinate their capabilities (e.g., claiming a block-level server migrator can automatically extract business logic)?
+Step 3: Web Project Testing & Quality Assurance (QA) Checklist
+Run your modernization prototype through this QA framework. You will demonstrate these live in your recording:
+
+[ ] 1. Transparent Ingress Routing Verification:
+Requests to legacy paths (e.g., /api/users) route seamlessly through the gateway to the Legacy Monolith (returning HTTP 200 OK and a legacy payload identifier).
+Requests to the newly migrated path (e.g., /api/orders or /api/inventory) route through the gateway to the Modern Microservice (returning HTTP 200 OK and modern response headers/payload).
+[ ] 2. Fault Isolation & Decoupling Test (Negative Test):
+Stop or crash the Legacy Monolith service (docker stop legacy_service).
+Verify that calls to the Modernized Microservice continue to operate with 200 OK and zero degradation, proving that the domain has been decoupled from the monolith's failure domain.
+Verify that calls to the stopped legacy route fail gracefully with a clean 502 Bad Gateway from the gateway rather than hanging indefinitely.
+[ ] 3. UI & Responsive Design (If using a dashboard):
+The migration status dashboard renders cleanly across desktop (1920x1080) and mobile viewports.
+Displays clear visual indicators distinguishing legacy-served vs. modern-served requests.
+[ ] 4. Browser Console & Gateway Health:
+DevTools Network tab shows all requests routed to the single gateway origin port (no cross-origin CORS hacks between separate client ports).
+DevTools Console is free of unhandled JavaScript runtime exceptions.
+Video Demonstration Requirements (5 to 7 Minutes)
+Your video must include your screen and webcam/face simultaneously (e.g., recorded via Loom, OBS, Zoom, or Panopto):
+
+0:00 – 1:30 | Migration Strategy & AI Audit:
+Present your architectural migration diagram (Client API Gateway Legacy Monolith vs. Modern Microservice). Highlight at least one specific flaw, big-bang assumption, or missing data migration consideration you caught in the AI-generated draft and corrected.
+1:30 – 3:15 | Live Gateway Routing Demonstration:
+Show requests hitting the single public API Gateway port via the UI or terminal (curl). Demonstrate transparent routing: show one request terminating at the legacy service and another terminating at the modernized microservice.
+3:15 – 5:15 | QA Checklist & Fault Isolation Testing:
+Walk through the QA Checklist live:
+Open DevTools Network tab to verify unified host routing and status codes.
+Stop the legacy monolith container live on screen.
+Prove that the modernized microservice remains 100% operational, verifying failure domain isolation.
+5:15 – 6:30 | Conclusion & Modernization Principles:
+Conclude with a brief reflection on how to avoid the "endless rewrite trap" and deliver continuous business value during complex cloud modernizations.
+Deliverables & Submission Template
+Paste the following into your LMS submission box:
+
+Markdown
+
+### Week 10 Hands-On Assignment Submission
+
+ 
+
+* **Live Demo URL:** https://your-modernized-app.app (or "N/A - Local Docker Compose Strangler Topology")
+
+* **GitHub Repository:** https://github.com/your-username/week10-modernization-strangler
+
+* **Video Demonstration:** https://youtu.be/your-video-id (Unlisted or Public)
+
+ 
+
+#### Video Timestamps:
+
+* 0:00 - Modernization Roadmap & AI Strategy Audit
+
+* 1:30 - Strangler Fig Prototype: Ingress Gateway Routing Demo
+
+* 3:15 - QA Testing: Fault Isolation & Monolith Failure Simulation
+
+* 5:15 - Migration Governance & Takeaways
+
+ 
+
+GitHub Repository README.md Requirements
+Your repository's README.md must include:
+
+Application Context & Migration Plan:
+Architectural diagram showing the Strangler Fig routing pattern.
+Phased migration roadmap (Assessment Strangler Proxy Component Extraction Cutover).
+Summary of evaluated migration and modernization tools.
+Setup & Execution Guide: Exact commands to:
+Launch the gateway, legacy service, and modern service (docker compose up --build).
+Test both legacy and modernized endpoints through the gateway.
+Simulate service isolation tests.
+AI Disclosure & Prompt Appendix:
+AI tool(s) used (ChatGPT, Claude, Gemini, etc.).
+The exact prompts submitted.
+A summary of what the AI produced correctly versus what modernization flaws (e.g., big-bang rewrites, shared database traps, missing proxy layers) you had to manually patch.
+QA Test Summary: Completed checklist documenting transparent routing, fault isolation, and console health.
+Grading Rubric (Total: 100 Points)
+Criteria
+
+Exceptional (Full Points)
+
+Proficient
+
+Needs Revision
+
+Modernization Strategy & Tooling Analysis (25 pts)
+
+Detailed, realistic phased migration plan; correctly applies the Strangler Fig pattern; provides accurate evaluation of real enterprise migration tools (e.g., DMS, containerization, CDC).
+
+Proposes a phased plan, but relies slightly on high-level generalities or evaluates migration tools superficially.
+
+Proposes an unrealistic "big bang" rewrite; ignores transition risks; or hallucinates tool capabilities.
+
+Strangler Fig Architecture & Prototype (25 pts)
+
+Clean, working implementation with an API gateway/reverse proxy transparently splitting traffic between legacy and modern services; cleanly decoupled services.
+
+Gateway routes traffic, but implementation requires awkward manual client routing or lacks clear separation between services.
+
+No working gateway/proxy; components are not decoupled; or services fail to run.
+
+AI Audit & README Documentation (15 pts)
+
+README.md thoroughly documents setup, includes exact prompts, and provides a clear critique of the AI’s modernization oversights and migration fallacies.
+
+README.md includes setup and prompts, but provides minimal reflection on the AI output or architectural verification.
+
+Missing setup instructions, missing prompt logs, or no disclosure of AI usage.
+
+QA Checklist & Live Fault Testing (15 pts)
+
+Video clearly proves all checklist points live: unified gateway routing, modern payload verification, and stopping the legacy node to prove fault isolation.
+
+Demonstrates basic routing in the video, but skips fault isolation testing or DevTools network verification.
+
+Skips live testing demonstration or ignores broken routes/errors on screen.
+
+Video Presentation & Presence (20 pts)
+
+Professional webcam + screen recording; clear audio; active camera eye contact; clean visual pacing landing strictly between 5:00 and 7:00 minutes.
+
+Good delivery, but relies heavily on notes, has minor audio issues, or runs slightly under/over the time limit (by 30–60s).
+
+No webcam/face visible, unintelligible audio, reads script verbatim, or significant timing violations (>2 mins off).
+
+ 
+
+
+
+
+
+
+
+p
