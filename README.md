@@ -12,3 +12,4 @@
 | WK9 | Distributed Caching & Auto-Scaling (Redis + NGINX) | [Code](https://github.com/makayo/AD371_APP_ARCH/tree/main/WK9/scalable-api-cache) |
 | WK10 | Telemetry, Observability Pipelines & Actionable Alerting (Prometheus + Grafana) | [Code](WK10/telemetry-alerting) |
 | WK11 | Unitwise: Cloud Cost Optimization & FinOps Dashboard (AWS) | [Code](https://github.com/makayo/AD371_APP_ARCH/tree/main/WK11/unitwise) · [Live app](https://makayo.github.io/AD371_APP_ARCH/WK11/unitwise/) |
+| WK11 | Strata: Legacy Modernization & Strangler Fig Pattern (Extra Credit) | [Code](WK11/strangler-modernization/) |
