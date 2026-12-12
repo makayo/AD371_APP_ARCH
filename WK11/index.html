@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unitwise · Cloud Cost Optimization</title>
+<meta name="claude:search" content="Unitwise is an AWS cloud cost optimization dashboard in a traditional financial-report style, with navy and gray tones, serif headlines and tabular figures. Users compare three scenarios, toggle six optimization levers, and see baseline versus optimized cost, unit economics, a savings waterfall, a commitment panel with coverage, effective savings rate, break-even and a usage-drop stress test, and a copyable executive summary. It also includes a line-item bill of materials, workload inputs, guardrails, a sourced price list and a QA self-test.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a board-ready cost review; conclusion first, every figure traceable, nothing decorative.
+   IDEA: an annual-report finance page that recalculates live.
+   PICTURE: KPI strip, scenario comparison, then the savings waterfall beside the levers that drive it.
+   COLOUR and TYPE: white and slate, one navy brand colour, muted green for savings, muted red/amber for risk; Source Serif 4 + IBM Plex Sans.
+   LAYOUT: top bar, finding + KPIs, scenarios, levers | waterfall, commitments, executive summary, bill, workload, guardrails, prices, QA. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0e141e);--card:light-dark(#ffffff,#151d2a);--line:light-dark(#dde2e9,#283244);--ink:light-dark(#101b2d,#e7ebf1);--mute:light-dark(#596476,#9aa5b6);--navy:light-dark(#1b3a6b,#86a7dd);--navyBg:light-dark(#eef2f8,#1b2843);--pos:light-dark(#1d7148,#5dbe8b);--posBg:light-dark(#eaf5ef,#13301f);--neg:light-dark(#b42318,#ee7c70);--amb:light-dark(#a15c07,#e3a352);--base:light-dark(#98a2b3,#5f6c82)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:700;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,2.6vw,30px);margin-bottom:4px}
+h3{font:600 17px/1.3 "IBM Plex Sans",sans-serif;margin:0}
+.band{padding:clamp(24px,3.5vw,44px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--mute);margin:0 0 18px;max-width:72ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px}
+a{color:var(--navy)}button,input{font:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.num{text-align:right;white-space:nowrap}.scroll{overflow-x:auto}
+.btn{min-height:44px;padding:9px 18px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--navy)}.btn.pri{background:var(--navy);border-color:var(--navy);color:light-dark(#fff,#0e141e)}
+.fig{position:relative;min-height:360px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:12px max(4vw,16px);background:var(--card);border-bottom:1px solid var(--line)}
+.brand{display:flex;gap:12px;align-items:center}
+.logo{width:36px;height:36px;border-radius:8px;background:var(--navy);color:light-dark(#fff,#0e141e);display:grid;place-content:center;font:700 20px "Source Serif 4",serif}
+.brand b{display:block;font:700 20px/1.1 "Source Serif 4",serif}.brand span{font-size:14px;color:var(--mute)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+@media(min-width:900px){.top{position:sticky;top:0;z-index:5}}
+</style>
+<header class="top">
+  <div class="brand"><div class="logo">U</div><div><b>Unitwise</b><span>Cloud cost optimization · AWS us-east-1</span></div></div>
+  <div class="acts"><button class="btn" id="goSum">Executive summary</button><button class="btn pri" id="opt">Apply recommended</button><button class="btn" id="reset">Reset</button></div>
+</header>
+
+<style>
+.hero h1{font-size:clamp(30px,4vw,46px);max-width:32ch}
+.hero h1 em{font-style:normal;color:var(--pos)}
+#sub{color:var(--mute);margin:10px 0 20px;font-size:17px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.kpi{background:var(--card);padding:14px 16px}
+.kpi span{display:block;font-size:13px;color:var(--mute)}
+.kpi b{display:block;font:600 clamp(22px,2.3vw,28px)/1.15 "IBM Plex Sans",sans-serif;margin-top:4px;overflow-wrap:anywhere}
+.kpi small{font-size:13px;color:var(--mute)}
+.kpi.hi b{color:var(--pos)}.kpi.neg b{color:var(--neg)}
+#status{min-height:1.5em;margin:12px 0 0;color:var(--navy);font-weight:500}
+</style>
+<section class="band hero" style="padding-bottom:12px">
+  <div class="wrap">
+    <h1 id="head">Loading the cost model…</h1>
+    <p id="sub"></p>
+    <div class="kpis">
+      <div class="kpi"><span>Baseline, monthly</span><b id="kBase">$0</b><small>current architecture</small></div>
+      <div class="kpi"><span>Your configuration</span><b id="kOpt">$0</b><small>per month</small></div>
+      <div class="kpi hi" id="kSavT"><span>Savings</span><b id="kSav">$0</b><small id="kPct">0% of baseline</small></div>
+      <div class="kpi"><span>Annualized savings</span><b id="kYr">$0</b><small>12 months</small></div>
+      <div class="kpi"><span>Cost per 10k requests</span><b id="kReq">$0</b><small id="kReqB">baseline $0</small></div>
+      <div class="kpi"><span>Cost per 1k daily users</span><b id="kUser">$0</b><small id="kUserB">baseline $0</small></div>
+    </div>
+    <p id="status" role="status"></p>
+  </div>
+</section>
+
+<style>
+.scs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.sc{display:flex;flex-direction:column;gap:6px}
+.sc.on{border:2px solid var(--navy);padding:19px}
+.sc .tag{align-self:flex-start;font-size:12px;font-weight:600;color:var(--navy);background:var(--navyBg);border-radius:4px;padding:2px 8px}
+.sc p{margin:0;color:var(--mute);font-size:14px}
+.sc .big{font:600 28px/1.1 "IBM Plex Sans",sans-serif;margin-top:6px}
+.sc dl{display:grid;grid-template-columns:auto auto;gap:4px 12px;margin:8px 0 10px;font-size:14px}
+.sc dt{color:var(--mute)}.sc dd{margin:0;text-align:right}
+.sc .risk{font-size:13px;color:var(--amb);flex:1}
+</style>
+<section class="band" style="padding-top:12px">
+  <div class="wrap">
+    <h2>Scenarios</h2>
+    <p class="lede">Three ways to act on this bill, from no financial commitment to every safe lever.</p>
+    <div class="scs" id="scs"></div>
+  </div>
+</section>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
+.lev{padding:12px 0;border-bottom:1px solid var(--line)}.lev:first-of-type{padding-top:0}.lev:last-child{border-bottom:0;padding-bottom:0}
+.lh{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:8px}
+.lh span{font-size:13px;color:var(--mute)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 130px;min-height:54px;text-align:left;padding:7px 11px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;line-height:1.25;position:relative}
+.seg button:hover{border-color:var(--mute)}
+.seg button[aria-pressed=true]{border:2px solid var(--navy);background:var(--navyBg);padding:6px 10px}
+.seg button i{display:block;font-style:normal;font-size:12.5px;color:var(--mute);margin-top:2px}
+.seg button i.sv{color:var(--pos)}.seg button i.up{color:var(--neg)}
+.seg button.best i::after{content:" · Best";color:var(--pos);font-weight:600}
+.seg button.risk{border-style:dashed;border-color:var(--neg)}
+.warn{color:var(--amb);font-size:13px;margin:6px 0 0}
+.wfh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+#wf .g{stroke:var(--line)}#wf .t{fill:var(--mute)}#wf .v{fill:var(--ink);font-weight:600}#wf .c{stroke:var(--mute)}
+#wf .b0{fill:var(--base)}#wf .b1{fill:var(--pos)}#wf .b2{fill:var(--neg)}#wf .b3{fill:var(--navy)}#wf .bz{fill:var(--line)}
+@media(max-width:960px){.main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:8px">
+  <div class="wrap main">
+    <div class="card">
+      <h2>Optimization levers</h2>
+      <p class="lede" style="margin-bottom:12px">Savings are measured against each lever's baseline option.</p>
+      <div id="levers"></div>
+    </div>
+    <div class="card">
+      <div class="wfh"><h2>Savings bridge</h2>
+        <div class="legend"><span><i style="background:var(--base)"></i>Baseline</span><span><i style="background:var(--pos)"></i>Saving</span><span><i style="background:var(--neg)"></i>Added cost</span><span><i style="background:var(--navy)"></i>Your configuration</span></div></div>
+      <div class="fig" id="wfWrap"><svg id="wf" role="img" aria-label="Savings bridge from baseline to your configuration"></svg></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.cm{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;align-items:start}
+.cmk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:16px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:500}
+td.f{font-size:13.5px;color:var(--mute)}
+.stress label{display:flex;justify-content:space-between;font-weight:600}
+.stress input{width:100%;margin:12px 0;accent-color:var(--navy);min-height:32px}
+.sbar{display:grid;gap:8px;margin:10px 0}
+.sbar div{display:grid;grid-template-columns:8.5em minmax(0,1fr) 6em;gap:8px;align-items:center;font-size:14px}
+.sbar i{display:block;height:12px;border-radius:2px}
+#stOut{font-weight:600;margin:8px 0 0}
+#stOut.ok{color:var(--pos)}#stOut.bad{color:var(--neg)}
+#cmNone{color:var(--mute)}
+@media(max-width:960px){.cm{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="commit" style="background:var(--card);border-block:1px solid var(--line)">
+  <div class="wrap">
+    <h2>Commitments and risk</h2>
+    <p class="lede">What the discounts lock in, when they pay back, and how far usage can fall before they lose money.</p>
+    <div class="cm">
+      <div>
+        <div class="cmk">
+          <div class="kpi"><span>Commitment coverage</span><b id="cCov">0%</b><small>of eligible compute and database spend</small></div>
+          <div class="kpi"><span>Effective savings rate</span><b id="cEsr">0%</b><small>vs. On-Demand for the same usage</small></div>
+          <div class="kpi"><span>Committed, next 12 months</span><b id="cTot">$0</b><small id="cTotS">no commitments</small></div>
+          <div class="kpi"><span>Loss threshold</span><b id="cTol">—</b><small>usage drop where commitments stop saving</small></div>
+        </div>
+        <div class="scroll"><table class="stack" id="ctable"><thead><tr><th>Commitment</th><th>Terms</th><th class="num">Monthly</th><th class="num">12 months</th><th>Break-even</th></tr></thead><tbody></tbody></table></div>
+        <p id="cmNone"></p>
+      </div>
+      <div class="card stress" style="background:var(--bg)">
+        <h3>Stress test</h3>
+        <p class="lede" style="margin:4px 0 0;font-size:14px">Commitments are fixed for 12 months. If usage falls, On-Demand would have shrunk with it.</p>
+        <label for="drop"><span>Usage drop</span><output id="dropV">30%</output></label>
+        <input type="range" id="drop" min="0" max="80" step="5" value="30">
+        <div class="sbar">
+          <div><span>On-Demand cost</span><i id="sbOD" style="background:var(--base)"></i><span class="num" id="sbODv">$0</span></div>
+          <div><span>Committed cost</span><i id="sbCM" style="background:var(--navy)"></i><span class="num" id="sbCMv">$0</span></div>
+        </div>
+        <p id="stOut"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+#sumTxt{white-space:pre-wrap;margin:0;padding:16px 18px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-size:15px;line-height:1.6}
+.sumh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+</style>
+<section class="band" id="summary">
+  <div class="wrap">
+    <div class="sumh"><div><h2>Executive summary</h2><p class="lede" style="margin:0">Ready to paste into an email or a status report. Updates with every change.</p></div><button class="btn pri" id="copySum">Copy summary</button></div>
+    <div class="card" style="padding:0;border:0;background:none"><p id="sumTxt"></p></div>
+  </div>
+</section>
+
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
+.bars{display:grid;gap:14px}
+.br .h{display:flex;justify-content:space-between;gap:10px;font-weight:500}
+.br .h span:last-child{white-space:nowrap;color:var(--mute);font-weight:400}
+.track{display:grid;gap:3px;margin-top:6px}
+.track i{display:block;height:10px;border-radius:0 2px 2px 0;min-width:2px;transition:width .35s ease}
+.track .b{background:var(--base)}.track .o{background:var(--navy)}
+tr.tot td{font-weight:600;border-top:2px solid var(--ink);border-bottom:0}
+td.sv{color:var(--pos)}td.up{color:var(--neg)}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="bill" style="background:var(--card);border-block:1px solid var(--line)">
+  <div class="wrap">
+    <h2>Bill of materials</h2>
+    <p class="lede">Every line item, baseline against your configuration, with the formula behind it.</p>
+    <div class="grid2">
+      <div><div class="legend" style="margin-bottom:12px"><span><i style="background:var(--base)"></i>Baseline</span><span><i style="background:var(--navy)"></i>Your configuration</span></div><div class="bars" id="bars"></div></div>
+      <div class="scroll"><table class="stack" id="items"><thead><tr><th>Line item</th><th>Formula</th><th class="num">Baseline</th><th class="num">Yours</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.dials{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.dial label{display:block;font-weight:500;margin-bottom:4px;font-size:15px}
+.dial .u{color:var(--mute);font-weight:400;font-size:13px}
+.dial input{width:100%;min-height:44px;font-size:16px;padding:8px 11px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.dial input[aria-invalid=true]{border:2px solid var(--neg)}
+#fixes{color:var(--neg);min-height:1.4em;margin-top:12px}
+</style>
+<section class="band" id="workload">
+  <div class="wrap">
+    <h2>Workload assumptions</h2>
+    <p class="lede">Defaults are the assignment baseline. Blank, negative or non-numeric values count as 0; percentages cap at 100.</p>
+    <div class="dials" id="dialGrid"></div>
+    <p id="fixes" role="status"></p>
+  </div>
+</section>
+
+<style>
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;list-style:none;padding:0;margin:0}
+.rules li{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--navy);border-radius:8px;padding:12px 14px;color:var(--mute);font-size:15px}
+.rules li.ai{border-left-color:var(--amb)}
+.rules b{display:block;color:var(--ink);font-weight:600;margin-bottom:2px}
+</style>
+<section class="band" id="guardrails" style="background:var(--card);border-block:1px solid var(--line)">
+  <div class="wrap">
+    <h2>Guardrails and audit findings</h2>
+    <p class="lede">Navy: what the optimizer will not trade for savings. Amber: what we corrected in the first AI draft.</p>
+    <ul class="rules">
+      <li><b>Multi-AZ stays on</b>No Single-AZ option for the production database.</li>
+      <li><b>No Spot on the web tier</b>These servers carry live traffic around the clock.</li>
+      <li><b>70% CPU ceiling</b>The optimizer never picks a size that would run hotter.</li>
+      <li><b>No Redis lever</b>The database can't shrink further safely, so a cache only adds cost.</li>
+      <li class="ai"><b>gp3 IOPS were overbilled</b>12,000 IOPS come free at 400 GiB+. The 2,000 provisioned cost $0.</li>
+      <li class="ai"><b>t3.large trap</b>36% CPU exceeds its 30% baseline, so extra credits apply.</li>
+      <li class="ai"><b>NAT fee was missing</b>$0.045 per GB processed. An S3 gateway endpoint avoids it.</li>
+      <li class="ai"><b>Newer isn't always cheaper</b>With a 1-yr RI, db.m5.large undercuts db.m7g.large.</li>
+    </ul>
+  </div>
+</section>
+
+<style>
+.st{font-size:12px;font-weight:600;white-space:nowrap;padding:2px 8px;border-radius:4px;border:1px solid}
+.st.ok{color:var(--pos)}.st.chk{color:var(--amb)}
+</style>
+<section class="band" id="prices">
+  <div class="wrap">
+    <h2>Price list</h2>
+    <p class="lede">AWS us-east-1, Linux, USD, 730 hours a month, checked December 7, 2026. Recheck rows marked Confirm in the AWS Pricing Calculator.</p>
+    <div class="card scroll"><table class="stack" id="ptable"><thead><tr><th>Item</th><th class="num">Rate</th><th>Source</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<style>
+#tests{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+#tests li{display:flex;gap:12px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:6px}
+#tests .r{font-weight:600;min-width:3.6em}.pass{color:var(--pos)}.fail{color:var(--neg)}
+#tests small{color:var(--mute);font-size:13px}
+footer{padding:22px 16px 36px;text-align:center;color:var(--mute);font-size:13px;border-top:1px solid var(--line);background:var(--card)}
+</style>
+<section class="band" id="qa" style="background:var(--card);border-top:1px solid var(--line)">
+  <div class="wrap">
+    <h2>QA self-test</h2>
+    <p class="lede">Runs the calculation engine against the assignment's QA checklist. Nothing on screen changes.</p>
+    <button class="btn" id="runTests">Run self-test</button>
+    <ul id="tests" aria-live="polite"></ul>
+  </div>
+</section>
+<footer>Unitwise is an educational cost model built on public list prices. It excludes ALB, EBS, CloudWatch, backups, support and tax.</footer>
+
+<script>
+{
+const H=730;
+const D={dau:50000,req:15,vms:4,cpu:18,dbGb:500,iops:2000,nats:1,natGb:3072,s3Share:60,xaz:500,egress:2048,s3Gb:5120,puts:500000,gets:2000000,objMb:2,warm:30,cold:30};
+const F=[
+ ['dau','Daily active users','users',1e10],['req','API requests','millions/mo',1e7],
+ ['vms','App servers','count',1e5,1],['cpu','Avg CPU on t3.xlarge','%',100],
+ ['dbGb','Database storage','GiB',65536],['iops','Database IOPS','IOPS',256000],
+ ['nats','NAT Gateways','count',100,1],['natGb','NAT data processed','GB/mo',1e9],
+ ['s3Share','NAT traffic bound for S3','%',100],['xaz','Cross-AZ traffic','GB/mo',1e9],
+ ['egress','Internet egress','GB/mo',1e9],['s3Gb','S3 data stored','GB',1e9],
+ ['puts','S3 PUT requests','/mo',1e13],['gets','S3 GET requests','/mo',1e13],
+ ['objMb','Average object size','MB',1e6],['warm','Data idle 30–90 days','%',100],['cold','Data idle 90+ days','%',100]];
+const P={
+ ec2:{t3x:{od:.1664,sp:.12,vcpu:4,base:.4,burst:1},t3l:{od:.0832,sp:.06,vcpu:2,base:.3,burst:1},m7g:{od:.0816,sp:.0599,vcpu:2,base:1,burst:0}},
+ credit:.05,rds:{m5:{od:129.94,ri:78},m7:{od:122.64,ri:90}},gp3:.23,iops:.04,
+ natHr:.045,natGb:.045,xaz:.02,cfReq:.01,
+ dto:[[10140,.09],[51100,.085],[153500,.07],[Infinity,.05]],
+ cf:[[9216,.085],[50176,.08],[152576,.06],[510976,.04],[Infinity,.03]],
+ s3:[[51200,.023],[512000,.022],[Infinity,.021]],ia:.0125,aia:.004,mon:.0025,put:.005,get:.0004};
+const PRICES=[
+ ['t3.xlarge On-Demand','$0.1664/hr','https://aws.amazon.com/ec2/pricing/on-demand/','EC2 pricing',1],
+ ['t3.xlarge Compute Savings Plan (1 yr, no upfront)','$0.1200/hr','https://aws.amazon.com/savingsplans/compute-pricing/','Savings Plans',0],
+ ['t3.large On-Demand / Savings Plan','$0.0832 / $0.0600/hr','https://aws.amazon.com/ec2/pricing/on-demand/','EC2 pricing',0],
+ ['T3 surplus CPU credits','$0.05/vCPU-hr','https://aws.amazon.com/ec2/instance-types/t3/','EC2 T3',0],
+ ['m7g.large On-Demand','$0.0816/hr','https://aws.amazon.com/ec2/pricing/on-demand/','EC2 pricing',1],
+ ['m7g.large Compute Savings Plan (1 yr, no upfront)','$0.0599/hr','https://aws.amazon.com/savingsplans/compute-pricing/','Savings Plans',1],
+ ['db.m5.large PostgreSQL (per instance)','$129.94 OD · $78 RI /mo','https://aws.amazon.com/rds/postgresql/pricing/','RDS pricing',0],
+ ['db.m7g.large PostgreSQL (per instance)','$122.64 OD · $90 RI /mo','https://aws.amazon.com/rds/postgresql/pricing/','RDS pricing',0],
+ ['Multi-AZ','2× instance and storage','https://aws.amazon.com/rds/postgresql/pricing/','RDS pricing',1],
+ ['RDS gp3 storage, Multi-AZ','$0.23/GB-mo','https://aws.amazon.com/rds/postgresql/pricing/','RDS pricing',0],
+ ['Extra gp3 IOPS, Multi-AZ','$0.04/IOPS-mo','https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Storage.html','RDS docs',0],
+ ['NAT Gateway','$0.045/hr + $0.045/GB','https://aws.amazon.com/vpc/pricing/','VPC pricing',1],
+ ['S3 gateway endpoint','Free','https://aws.amazon.com/vpc/pricing/','VPC pricing',1],
+ ['Cross-AZ transfer','$0.01/GB each way','https://aws.amazon.com/ec2/pricing/on-demand/#Data_Transfer','Data transfer',1],
+ ['Internet egress','100 GB free, then $0.09/GB','https://aws.amazon.com/ec2/pricing/on-demand/#Data_Transfer','Data transfer',1],
+ ['CloudFront egress','1 TB free, then $0.085/GB','https://aws.amazon.com/cloudfront/pricing/','CloudFront',1],
+ ['CloudFront HTTPS requests','10M free, then $0.01/10k','https://aws.amazon.com/cloudfront/pricing/','CloudFront',0],
+ ['S3 Standard','$0.023/GB-mo','https://aws.amazon.com/s3/pricing/','S3 pricing',1],
+ ['S3 Intelligent-Tiering tiers','$0.023 / $0.0125 / $0.004','https://aws.amazon.com/s3/pricing/','S3 pricing',1],
+ ['Intelligent-Tiering monitoring','$0.0025 per 1k objects','https://aws.amazon.com/s3/pricing/','S3 pricing',1],
+ ['S3 PUT / GET','$0.005 / $0.0004 per 1k','https://aws.amazon.com/s3/pricing/','S3 pricing',0]];
+const R=[
+ {k:'size',n:'Compute size',s:'Rightsize the app servers',sh:'Size',o:[['t3x','t3.xlarge'],['t3l','t3.large'],['m7g','m7g.large']]},
+ {k:'buy',n:'Compute pricing',s:'Commit for a discount',sh:'Plan',o:[['od','On-Demand'],['sp','Savings Plan, 1 yr']]},
+ {k:'db',n:'Database',s:'Multi-AZ always on',sh:'DB',o:[['m5od','db.m5 On-Demand'],['m5ri','db.m5 1-yr RI'],['m7od','db.m7g On-Demand'],['m7ri','db.m7g 1-yr RI']]},
+ {k:'vpce',n:'S3 traffic path',s:'Avoid the NAT data fee',sh:'S3',o:[['nat','Via NAT Gateway'],['gw','S3 gateway endpoint']]},
+ {k:'cdn',n:'Content delivery',s:'Serve from the edge',sh:'CDN',o:[['dir','Direct egress'],['cf','CloudFront']]},
+ {k:'tier',n:'Object storage',s:'Tier idle data automatically',sh:'Tier',o:[['std','S3 Standard'],['it','Intelligent-Tiering']]}];
+const BASE={size:'t3x',buy:'od',db:'m5od',vpce:'nat',cdn:'dir',tier:'std'};
+const CATS=['Compute','Database','Networking','Egress & CDN','Storage'];
+const SC=[
+ {id:'arch',n:'Architecture only',d:'No financial commitments. Rightsizing, S3 endpoint, CDN and storage tiering.',f:l=>l.buy==='od'&&l.db.endsWith('od')},
+ {id:'commit',n:'Commitments only',d:'Keep the architecture as is. Buy a Savings Plan and a database Reserved Instance.',f:l=>l.size==='t3x'&&l.vpce==='nat'&&l.cdn==='dir'&&l.tier==='std'},
+ {id:'full',n:'Full optimization',d:'Every lever that passes the guardrails.',f:()=>true,rec:1}];
+
+const tier=(gb,t)=>{let left=Math.max(0,gb),prev=0,c=0;for(const[lim,r]of t){const span=Math.min(left,lim-prev);if(span<=0)break;c+=span*r;left-=span;prev=lim}return c};
+const usd=n=>'$'+(isFinite(n)?n:0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const usd0=n=>'$'+(isFinite(n)?n:0).toLocaleString('en-US',{maximumFractionDigits:0});
+const usd3=n=>'$'+(isFinite(n)?n:0).toLocaleString('en-US',{minimumFractionDigits:3,maximumFractionDigits:3});
+const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2});
+const pct1=x=>fmt(Math.round(x*1000)/10)+'%';
+const util=(w,size)=>w.cpu/100*4/P.ec2[size].vcpu;
+const optName=(k,id)=>R.find(r=>r.k===k).o.find(o=>o[0]===id)[1];
+
+function sanitize(raw){
+  const w={},fixed=[];
+  for(const[k,label,,max,int]of F){
+    const s=String(raw[k]??'').trim();let n=Number(s);
+    if(s===''||!isFinite(n)){n=0;fixed.push(label+': not a number, using 0')}
+    else if(n<0){n=0;fixed.push(label+': negative, using 0')}
+    if(n>max){n=max;fixed.push(label+': capped at '+fmt(max))}
+    w[k]=int?Math.floor(n):n}
+  if(w.warm+w.cold>100){w.cold=100-w.warm;fixed.push('Idle shares exceed 100%, so 90+ days is set to '+fmt(w.cold)+'%')}
+  return{w,fixed}}
+
+function cost(w,l){
+  const I=P.ec2[l.size],u=util(w,l.size),rate=l.buy==='sp'?I.sp:I.od;
+  const inst=w.vms*H*rate,cred=I.burst&&u>I.base?w.vms*H*(u-I.base)*I.vcpu*P.credit:0;
+  const r=P.rds[l.db.slice(0,2)][l.db.slice(2)],incl=w.dbGb>=400?12000:3000,xi=Math.max(0,w.iops-incl);
+  const viaNat=w.natGb*(l.vpce==='gw'?1-w.s3Share/100:1);
+  const cf=l.cdn==='cf',reqs=w.req*1e6;
+  const hot=Math.max(0,1-(w.warm+w.cold)/100),objs=w.objMb>0?w.s3Gb*1024/w.objMb:0,it=l.tier==='it';
+  const rn=optName('size',l.size);
+  return[
+   ['Compute','EC2 instances',inst,`${fmt(w.vms)} × ${rn} × 730 h × $${rate}`],
+   ['Compute','T3 surplus credits',cred,I.burst?`CPU ${fmt(u*100)}% vs ${I.base*100}% baseline`:'not burstable'],
+   ['Database','RDS instances, Multi-AZ',2*r,`2 × $${r}`],
+   ['Database','gp3 storage',w.dbGb*P.gp3,`${fmt(w.dbGb)} GiB × $0.23`],
+   ['Database','Extra IOPS',xi*P.iops,`${fmt(xi)} above ${fmt(incl)} included`],
+   ['Networking','NAT Gateway hours',w.nats*H*P.natHr,`${fmt(w.nats)} × 730 h × $0.045`],
+   ['Networking','NAT data processing',viaNat*P.natGb,`${fmt(viaNat)} GB × $0.045`],
+   ['Networking','Cross-AZ transfer',w.xaz*P.xaz,`${fmt(w.xaz)} GB × $0.02`],
+   ['Egress & CDN',cf?'CloudFront transfer':'Internet transfer',cf?tier(w.egress-1024,P.cf):tier(w.egress-100,P.dto),cf?`${fmt(w.egress)} GB − 1 TB free, tiered`:`${fmt(w.egress)} GB − 100 GB free, tiered`],
+   ['Egress & CDN','CloudFront requests',cf?Math.max(0,reqs-1e7)/1e4*P.cfReq:0,cf?`${fmt(Math.max(0,reqs-1e7))} above 10M free`:'not in use'],
+   ['Storage',it?'S3 Intelligent-Tiering':'S3 Standard',it?tier(w.s3Gb*hot,P.s3)+w.s3Gb*w.warm/100*P.ia+w.s3Gb*w.cold/100*P.aia:tier(w.s3Gb,P.s3),it?`${fmt(hot*100)}% frequent · ${fmt(w.warm)}% infrequent · ${fmt(w.cold)}% archive`:`${fmt(w.s3Gb)} GB, tiered from $0.023`],
+   ['Storage','Tiering monitoring',it&&w.objMb>0.125?objs/1000*P.mon:0,it?`${fmt(Math.round(objs))} objects × $0.0025/1k`:'not in use'],
+   ['Storage','S3 requests',w.puts/1000*P.put+w.gets/1000*P.get,`${fmt(w.puts)} PUT + ${fmt(w.gets)} GET`]]}
+
+function calc(w,l){
+  const b=cost(w,BASE),o=cost(w,l),lines=b.map((x,i)=>({cat:x[0],name:o[i][1],f:o[i][3],b:x[2],o:o[i][2]}));
+  const base=lines.reduce((s,x)=>s+x.b,0),opt=lines.reduce((s,x)=>s+x.o,0),sav=base-opt;
+  return{lines,base,opt,sav,pct:base>0?sav/base*100:0}}
+
+function commit(w,l){
+  const I=P.ec2[l.size],sp=l.buy==='sp',ri=l.db.endsWith('ri'),dk=l.db.slice(0,2);
+  const cOD=w.vms*H*I.od,cAct=w.vms*H*(sp?I.sp:I.od),dOD=2*P.rds[dk].od,dAct=2*P.rds[dk][ri?'ri':'od'];
+  const odEq=cOD+dOD,act=cAct+dAct,covered=(sp?cOD:0)+(ri?dOD:0),spMo=sp?cAct:0,riMo=ri?dAct:0,fixedMo=spMo+riMo;
+  return{sp,ri,dk,spMo,riMo,cOD,dOD,odEq,act,covered,fixedMo,committed:fixedMo*12,
+    esr:odEq>0?1-act/odEq:0,cov:odEq>0?covered/odEq:0,riBE:ri&&dOD>0?Math.ceil(riMo*12/dOD):null,tol:covered>0?1-fixedMo/covered:0}}
+
+function combos(){let out=[{}];for(const r of R){const n=[];for(const c of out)for(const o of r.o)n.push({...c,[r.k]:o[0]});out=n}return out}
+const ALL=combos();
+const safe=(w,l)=>util(w,l.size)<=.7||l.size==='t3x';
+function bestWhere(w,f){let top=BASE,min=calc(w,BASE).opt;for(const l of ALL){if(!safe(w,l)||!f(l))continue;const c=calc(w,l).opt;if(c<min-1e-9){min=c;top=l}}return top}
+const best=w=>bestWhere(w,()=>true);
+function steps(w,L){let cur={...BASE},prev=calc(w,cur).opt;const out=[{n:'Baseline',sh:'Base',v:prev,t:'base'}];
+  for(const r of R){cur={...cur,[r.k]:L[r.k]};const now=calc(w,cur).opt;out.push({k:r.k,n:r.n,sh:r.sh,a:prev,b:now});prev=now}
+  out.push({n:'Your configuration',sh:'Yours',v:prev,t:'end'});return out}
+
+/* ---------- UI ---------- */
+const $=id=>document.getElementById(id);
+let L={...BASE},raw={...D},sumText='';
+try{const s=JSON.parse(localStorage.getItem('unitwise')||'null');if(s&&s.raw&&s.L){raw={...D,...s.raw};for(const r of R)if(r.o.some(o=>o[0]===s.L[r.k]))L[r.k]=s.L[r.k]}}catch(e){}
+const save=()=>{try{localStorage.setItem('unitwise',JSON.stringify({raw,L}))}catch(e){}};
+
+$('levers').innerHTML=R.map(r=>`<div class="lev" data-k="${r.k}"><div class="lh"><h3>${r.n}</h3><span>${r.s}</span></div><div class="seg">${r.o.map(o=>`<button data-k="${r.k}" data-o="${o[0]}" aria-pressed="false">${o[1]}<i></i></button>`).join('')}</div><p class="warn"></p></div>`).join('');
+$('dialGrid').innerHTML=F.map(([k,l,u])=>`<div class="dial"><label for="in-${k}">${l} <span class="u">${u}</span></label><input id="in-${k}" inputmode="decimal" value="${raw[k]}"></div>`).join('');
+$('ptable').tBodies[0].innerHTML=PRICES.map(p=>`<tr><td>${p[0]}</td><td class="num">${p[1]}</td><td><a href="${p[2]}" target="_blank" rel="noopener">${p[3]}</a></td><td><span class="st ${p[4]?'ok':'chk'}">${p[4]?'Cross-checked':'Confirm'}</span></td></tr>`).join('');
+$('scs').innerHTML=SC.map(s=>`<div class="card sc" data-s="${s.id}">${s.rec?'<span class="tag">Recommended</span>':''}<h3>${s.n}</h3><p>${s.d}</p><div class="big"></div><dl></dl><div class="risk"></div><button class="btn" data-s="${s.id}">Apply scenario</button></div>`).join('');
+
+let wfSteps=[];
+const k$=v=>v>=1e6?'$'+(v/1e6).toFixed(1)+'M':v>=1e3?'$'+(v/1e3).toFixed(1)+'k':'$'+Math.round(v);
+const sv=$('wf');
+function drawWF(){
+  const W=sv.clientWidth,Ht=sv.clientHeight;if(!W||!wfSteps.length)return;
+  const n=wfSteps.length,narrow=W<560,short=(W-60)/n<104,l=narrow?44:58,r=8,t=28,b=narrow?32:42;
+  const mx=Math.max(1e-9,...wfSteps.flatMap(s=>s.t?[s.v]:[s.a,s.b]));
+  const y=v=>t+(1-v/mx)*(Ht-t-b),bw=(W-l-r)/n,w=bw*.6;let g='';
+  for(let i=0;i<=4;i++){const v=mx*i/4,yy=y(v);g+=`<line class="g" x1="${l}" x2="${W-r}" y1="${yy}" y2="${yy}"/><text class="t" x="${l-8}" y="${yy+4}" text-anchor="end" font-size="12">${k$(v)}</text>`}
+  wfSteps.forEach((s,i)=>{const x=l+i*bw+(bw-w)/2,cx=x+w/2;let top,bot,cl,lab;
+    if(s.t){top=y(s.v);bot=y(0);cl=s.t==='base'?'b0':'b3';lab=k$(s.v)}
+    else{top=y(Math.max(s.a,s.b));bot=y(Math.min(s.a,s.b));const d=s.a-s.b;cl=d>.005?'b1':d<-.005?'b2':'bz';lab=d>.005?'−'+k$(d):d<-.005?'+'+k$(-d):'$0'}
+    g+=`<rect class="${cl}" x="${x}" y="${top}" width="${w}" height="${Math.max(2,bot-top)}" rx="2"/>`;
+    g+=`<text class="v" x="${cx}" y="${top-7}" text-anchor="middle" font-size="${narrow?11:12.5}">${lab}</text>`;
+    g+=`<text class="t" x="${cx}" y="${Ht-b+18}" text-anchor="middle" font-size="${narrow?11:12}">${short?s.sh:s.n.replace('Your configuration','Yours')}</text>`;
+    if(i<n-1){const yy=y(s.t?s.v:s.b);g+=`<line class="c" x1="${x+w}" x2="${x+bw}" y1="${yy}" y2="${yy}" stroke-dasharray="3 3"/>`}});
+  sv.innerHTML=g}
+const ro=new ResizeObserver(drawWF);ro.observe(sv);
+
+function stress(cm){
+  const d=Number($('drop').value)/100;$('dropV').textContent=Math.round(d*100)+'%';
+  if(!cm.covered){['sbOD','sbCM'].forEach(id=>$(id).style.width='0');$('sbODv').textContent='—';$('sbCMv').textContent='—';$('stOut').className='';$('stOut').textContent='No commitments to stress-test. Pick a Savings Plan or a Reserved Instance.';return}
+  const od=cm.covered*(1-d),fx=cm.fixedMo,mx=Math.max(od,fx,1e-9),net=od-fx;
+  $('sbOD').style.width=od/mx*100+'%';$('sbCM').style.width=fx/mx*100+'%';$('sbODv').textContent=usd0(od);$('sbCMv').textContent=usd0(fx);
+  $('stOut').className=net>=0?'ok':'bad';
+  $('stOut').textContent=net>=0?`Commitments still save ${usd0(net)} a month at a ${Math.round(d*100)}% drop.`:`Commitments cost ${usd0(-net)} a month more than On-Demand at a ${Math.round(d*100)}% drop.`}
+
+function summary(w,c,cm,st,pot){
+  const date=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  const acts=st.filter(s=>!s.t&&s.a-s.b>.005).sort((p,q)=>(q.a-q.b)-(p.a-p.b)).slice(0,3)
+    .map((s,i)=>`${i+1}. ${s.n}: ${optName(s.k,BASE[s.k])} → ${optName(s.k,L[s.k])}, saves ${usd0(s.a-s.b)}/mo`);
+  const pr=w.req*100,pu=w.dau/1e3,lines=[`Unitwise · AWS cost review, us-east-1 · ${date}`,''];
+  lines.push(c.sav>.005?`Headline: this configuration saves ${usd(c.sav)} a month (${usd0(c.sav*12)} a year), ${pct1(c.pct/100)} off a ${usd(c.base)} monthly baseline.`
+    :`Headline: ${usd(pot.sav)} a month (${usd0(pot.sav*12)} a year) is available, ${pct1(pot.pct/100)} of a ${usd(c.base)} monthly baseline. No changes applied yet.`);
+  if(acts.length)lines.push('','Top actions:',...acts);
+  lines.push('',cm.covered?`Commitments: ${usd0(cm.committed)} over 12 months`+(cm.sp?`; Compute Savings Plan ${usd0(cm.spMo)}/mo, no upfront`:'')+(cm.ri?`; RDS Reserved Instance ${usd0(cm.riMo*12)} upfront, break-even in month ${cm.riBE}`:'')+`. Effective savings rate ${pct1(cm.esr)}. Commitments stay profitable unless usage falls more than ${pct1(cm.tol)}.`:'Commitments: none. All savings come from architecture changes.');
+  if(pr&&pu)lines.push('',`Unit economics: ${usd3(c.opt/pr)} per 10k requests (baseline ${usd3(c.base/pr)}); ${usd(c.opt/pu)} per 1k daily users (baseline ${usd(c.base/pu)}).`);
+  lines.push('','Guardrails: Multi-AZ database kept, no Spot on the web tier, CPU at or below 70%.','Caveat: public list prices checked December 7, 2026. Reserved Instance and some Savings Plan rates still to be confirmed in the AWS Pricing Calculator.');
+  return lines.join('\n')}
+
+function render(){
+  const{w,fixed}=sanitize(raw),c=calc(w,L),bt=best(w),pot=calc(w,bt),cm=commit(w,L);
+  for(const[k]of F){const el=$('in-'+k),s=String(raw[k]).trim(),n=Number(s);el.setAttribute('aria-invalid',s===''||!isFinite(n)||n<0?'true':'false')}
+  $('fixes').textContent=fixed.join(' · ');
+  const neg=c.sav<-.005,on=R.filter(r=>L[r.k]===bt[r.k]).length;
+  $('head').innerHTML=c.sav>.005?`This configuration saves <em>${usd0(c.sav)} a month</em>, ${pct1(c.pct/100)} of a ${usd0(c.base)} AWS bill`
+    :pot.sav>.005?`<em>${usd0(pot.sav)} a month</em> in savings available on a ${usd0(c.base)} AWS bill`
+    :`This workload is already at its lowest safe cost`;
+  $('sub').textContent=`${on} of 6 levers at the recommended setting · lowest safe cost ${usd(pot.opt)}/mo · annual opportunity ${usd0(pot.sav*12)}`;
+  $('kBase').textContent=usd(c.base);$('kOpt').textContent=usd(c.opt);
+  $('kSav').textContent=(neg?'−':'')+usd(Math.abs(c.sav));$('kSavT').classList.toggle('neg',neg);
+  $('kPct').textContent=c.base>0?`${pct1(Math.abs(c.pct)/100)} ${neg?'above':'below'} baseline`:'no baseline spend';
+  $('kYr').textContent=(neg?'−':'')+usd0(Math.abs(c.sav)*12);
+  const pr=w.req>0?w.req*100:0,pu=w.dau>0?w.dau/1e3:0;
+  $('kReq').textContent=pr?usd3(c.opt/pr):'—';$('kReqB').textContent=pr?'baseline '+usd3(c.base/pr):'no requests';
+  $('kUser').textContent=pu?usd(c.opt/pu):'—';$('kUserB').textContent=pu?'baseline '+usd(c.base/pu):'no users';
+  for(const s of SC){const card=document.querySelector(`.sc[data-s="${s.id}"]`),l=bestWhere(w,s.f),x=calc(w,l),m=commit(w,l);
+    card.classList.toggle('on',R.every(r=>L[r.k]===l[r.k]));
+    card.querySelector('.big').textContent=usd(x.opt)+' /mo';
+    card.querySelector('dl').innerHTML=`<dt>Savings</dt><dd>${usd0(x.sav)}/mo · ${pct1(x.pct/100)}</dd><dt>Annual</dt><dd>${usd0(x.sav*12)}</dd><dt>Committed, 12 mo</dt><dd>${m.committed?usd0(m.committed):'None'}</dd>`;
+    card.querySelector('.risk').textContent=m.committed?`Locked in for 12 months; loses money if usage falls more than ${pct1(m.tol)}.`:'No lock-in. Changes can be reversed at any time.'}
+  for(const r of R){
+    const box=document.querySelector(`.lev[data-k="${r.k}"]`),ref=calc(w,{...L,[r.k]:BASE[r.k]}).opt;let warn='';
+    for(const btn of box.querySelectorAll('button')){
+      const o=btn.dataset.o,d=ref-calc(w,{...L,[r.k]:o}).opt,i=btn.querySelector('i');
+      btn.setAttribute('aria-pressed',L[r.k]===o);btn.classList.toggle('best',bt[r.k]===o);
+      i.className=o===BASE[r.k]?'':d>.005?'sv':d<-.005?'up':'';
+      i.textContent=o===BASE[r.k]?'baseline':d>.005?`saves ${usd0(d)}/mo`:d<-.005?`costs ${usd0(-d)}/mo more`:'no change';
+      if(r.k==='size'){const u=util(w,o),risky=u>.7&&o!=='t3x';btn.classList.toggle('risk',risky);
+        if(L.size===o&&risky)warn=`CPU would run at ${fmt(Math.round(u*100))}%, above the 70% ceiling.`;
+        else if(L.size===o&&P.ec2[o].burst&&u>P.ec2[o].base)warn=`CPU at ${fmt(Math.round(u*100))}% exceeds the ${P.ec2[o].base*100}% burst baseline, so credits are billed.`}}
+    box.querySelector('.warn').textContent=warn}
+  wfSteps=steps(w,L);drawWF();
+  $('cCov').textContent=pct1(cm.cov);$('cEsr').textContent=pct1(cm.esr);$('cTot').textContent=usd0(cm.committed);
+  $('cTotS').textContent=cm.covered?(cm.ri?`incl. ${usd0(cm.riMo*12)} paid upfront`:'billed monthly, no upfront'):'no commitments';
+  $('cTol').textContent=cm.covered?pct1(cm.tol):'—';
+  const rows=[];
+  if(cm.sp)rows.push(`<tr><td>Compute Savings Plan</td><td class="f">1 yr, no upfront · ${optName('size',L.size)}</td><td class="num">${usd(cm.spMo)}</td><td class="num">${usd0(cm.spMo*12)}</td><td>Month 1</td></tr>`);
+  if(cm.ri)rows.push(`<tr><td>RDS Reserved Instance</td><td class="f">1 yr, all upfront · 2 × db.${cm.dk==='m5'?'m5':'m7g'}.large</td><td class="num">${usd(cm.riMo)}</td><td class="num">${usd0(cm.riMo*12)}</td><td>Month ${cm.riBE}</td></tr>`);
+  $('ctable').tBodies[0].innerHTML=rows.join('');$('ctable').style.display=rows.length?'':'none';
+  $('cmNone').textContent=rows.length?'':'No commitments in this configuration. Choose a Savings Plan or a 1-yr RI, or apply a scenario that includes them.';
+  stress(cm);
+  sumText=summary(w,c,cm,wfSteps,pot);$('sumTxt').textContent=sumText;
+  const cats=CATS.map(cat=>{const ls=c.lines.filter(x=>x.cat===cat);return{cat,b:ls.reduce((s,x)=>s+x.b,0),o:ls.reduce((s,x)=>s+x.o,0)}});
+  const mx=Math.max(1e-9,...cats.flatMap(x=>[x.b,x.o]));
+  $('bars').innerHTML=cats.map(x=>`<div class="br"><div class="h"><span>${x.cat}</span><span>${usd0(x.b)} → ${usd0(x.o)}</span></div><div class="track"><i class="b" style="width:${x.b/mx*100}%"></i><i class="o" style="width:${x.o/mx*100}%"></i></div></div>`).join('');
+  $('items').tBodies[0].innerHTML=c.lines.map(x=>`<tr><td>${x.name}</td><td class="f">${x.f}</td><td class="num">${usd(x.b)}</td><td class="num ${x.o<x.b-.005?'sv':x.o>x.b+.005?'up':''}">${usd(x.o)}</td></tr>`).join('')+
+   `<tr class="tot"><td>Total per month</td><td class="f">savings ${usd(c.sav)}</td><td class="num">${usd(c.base)}</td><td class="num">${usd(c.opt)}</td></tr>`;
+  save();return c}
+
+const setStatus=t=>$('status').textContent=t;
+$('levers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;L[b.dataset.k]=b.dataset.o;const c=render();
+  setStatus(`${R.find(r=>r.k===b.dataset.k).n} set to ${optName(b.dataset.k,b.dataset.o)}. Monthly total now ${usd(c.opt)}.`)});
+$('scs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;const s=SC.find(x=>x.id===b.dataset.s);
+  L={...bestWhere(sanitize(raw).w,s.f)};const c=render();setStatus(`Applied “${s.n}”: ${usd(c.sav)} a month saved.`)});
+$('opt').addEventListener('click',()=>{L={...best(sanitize(raw).w)};const c=render();
+  setStatus(c.sav>.005?`Applied the recommended configuration: ${usd(c.sav)} a month, ${usd0(c.sav*12)} a year.`:'The baseline is already the lowest safe cost for this workload.')});
+$('reset').addEventListener('click',()=>{L={...BASE};raw={...D};for(const[k]of F)$('in-'+k).value=D[k];$('drop').value=30;render();setStatus('Reset to the assignment baseline.')});
+$('dialGrid').addEventListener('input',e=>{const k=e.target.id.slice(3);if(k in D){raw[k]=e.target.value;render()}});
+$('drop').addEventListener('input',()=>stress(commit(sanitize(raw).w,L)));
+$('goSum').addEventListener('click',()=>$('summary').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
+$('copySum').addEventListener('click',e=>{const b=e.currentTarget;
+  const pick=()=>{const r=document.createRange();r.selectNodeContents($('sumTxt'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected, press Ctrl+C'};
+  try{navigator.clipboard.writeText(sumText).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy summary',1800)},pick)}catch(x){pick()}});
+
+/* ---------- self-test ---------- */
+const near=(a,b,t=1e-6)=>Math.abs(a-b)<=t;
+const finite=c=>[c.base,c.opt,c.sav,c.pct,...c.lines.flatMap(x=>[x.b,x.o])].every(Number.isFinite);
+function tests(){
+  const out=[],T=(n,p,d)=>out.push([n,!!p,d]);
+  const w=sanitize(D).w,c=calc(w,BASE);
+  T('Baseline equals the sum of its line items',near(c.lines.reduce((s,x)=>s+x.b,0),c.base),usd(c.base));
+  T('Baseline matches the hand calculation, $1,338.24',near(c.base,1338.238,.005),usd(c.base));
+  let ok=true,worst=0;for(const l of ALL){const x=calc(w,l);const e=Math.abs(x.opt+x.sav-x.base);worst=Math.max(worst,e);if(e>1e-9)ok=false}
+  T('Optimized + savings = baseline across all '+ALL.length+' configurations',ok,'max error '+worst.toExponential(1));
+  const b=best(w),cb=calc(w,b);
+  T('Recommended configuration costs $718.40',near(cb.opt,718.3956,.005),R.map(r=>optName(r.k,b[r.k])).join(', '));
+  T('Recommended configuration respects the 70% CPU ceiling',util(w,b.size)<=.7,fmt(util(w,b.size)*100)+'%');
+  const st=steps(w,b);T('Savings bridge steps sum to total savings',near(st[0].v-st.at(-1).v,cb.sav),usd(cb.sav));
+  const cm=commit(w,b);
+  T('Effective savings rate on commitments = 33.6%',near(cm.esr,1-330.908/498.152,1e-6),pct1(cm.esr));
+  T('RDS Reserved Instance breaks even in month 8',cm.riBE===8,'$1,872 upfront ÷ $259.88/mo On-Demand');
+  const sc=SC.map(s=>calc(w,bestWhere(w,s.f)).opt);
+  T('Full optimization is never worse than a partial scenario',sc[2]<=sc[0]+1e-9&&sc[2]<=sc[1]+1e-9,sc.map(usd0).join(' / '));
+  const z=sanitize(Object.fromEntries(F.map(f=>[f[0],0]))).w,cz=calc(z,best(z));
+  T('All-zero workload: no NaN',finite(cz)&&near(cz.base,2*P.rds.m5.od)&&Number.isFinite(commit(z,best(z)).esr),usd(cz.base)+' (database only)');
+  const big=sanitize({...D,dau:1e7,req:1e5,vms:1e4,natGb:1e7,egress:1e7,s3Gb:1e7,puts:1e12,gets:1e12,xaz:1e7}).w,cbig=calc(big,best(big));
+  T('10M users and 10 PB: still finite',finite(cbig),usd(cbig.base));
+  const bad=sanitize({...D,vms:-5,cpu:'abc',egress:'',warm:80,cold:70,iops:1e9});
+  T('Negative, text and blank inputs become 0; caps hold',bad.w.vms===0&&bad.w.cpu===0&&bad.w.egress===0&&bad.w.cold===20&&bad.w.iops===256000&&finite(calc(bad.w,BASE)),bad.fixed.length+' corrections');
+  T('Reset restores the baseline defaults',JSON.stringify(sanitize({...D}).w)===JSON.stringify(D),'levers and inputs');
+  return out}
+$('runTests').addEventListener('click',()=>{const r=tests(),n=r.filter(x=>x[1]).length;
+  $('tests').innerHTML=r.map(([n,p,d])=>`<li><span class="r ${p?'pass':'fail'}">${p?'Pass':'Fail'}</span><span>${n} <small>· ${d}</small></span></li>`).join('')+`<li><span class="r ${n===r.length?'pass':'fail'}">${n}/${r.length}</span><span>checks passed</span></li>`});
+
+render();
+if(JSON.stringify(L)!==JSON.stringify(BASE))setStatus('Restored your last configuration. Reset returns to the baseline.');
+window.Unitwise={sanitize,calc,best,cost,commit,D,BASE,tests};
+}
+</script>
+</body>
+</html>
