@@ -6,7 +6,9 @@ A simulated retail monolith progressively extracts its orders read domain. Users
 
 ## Dashboard
 
-![Strata light blue dashboard showing successful legacy and modern API responses](docs/images/strata-dashboard.png)
+<p align="center">
+  <img src="docs/images/strata-dashboard.png" alt="Strata light blue dashboard showing successful legacy and modern API responses" width="540">
+</p>
 
 The dashboard displays routing targets, HTTP status codes, service identifiers, browser-measured latency and JSON payloads. Amber identifies legacy routing, green identifies modern routing, blue indicates request processing, and red indicates failures.
 
@@ -159,14 +161,70 @@ See [earlier test results](docs/test-results.txt) for the original integration r
 | Invalid route and target | PASS (integration test) |
 | Dashboard HTTP availability | PASS |
 | Light blue dashboard and response cards | PASS (browser screenshot) |
-| Interactive routing buttons: full browser retest | Pending |
-| Desktop 1920×1080 and mobile viewport | Pending |
+| Initial dashboard and probe both routes | PASS (browser screenshots) |
+| Browser rollback to legacy and amber selected state | PASS (browser screenshot) |
+| Browser modern routing after rollback | PASS (modern target and schema version 2 shown in fault isolation screenshot) |
+| Mobile viewport (393×852) | PASS (visible topology and controls stack vertically; full-page scrolling not verified) |
+| Desktop 1920×1080 | Pending exact viewport verification |
+| Browser fault isolation | PASS (users 502; orders 200) |
 | DevTools Network: single origin and status codes | Pending |
 | DevTools Console: runtime health | Pending |
 
 For browser QA, open DevTools (F12), inspect the Network tab while probing both routes, check the Console for runtime errors, and use device emulation (Ctrl+Shift+M) to verify the mobile layout. Intentional HTTP 502 responses during the failure test are expected and are not unhandled JavaScript exceptions.
 
 Sequential successful cutovers demonstrate prototype routing behavior, not production zero-downtime under concurrent load. No performance SLA has been benchmarked.
+
+## Browser QA evidence — December 11, 2026 (Pacific time)
+
+### 1. Initial dashboard
+
+The gateway reports the modern orders routing target. Both response cards show **Not tested**, before any probes are issued.
+
+<p align="center">
+  <img src="docs/images/strata-initial.png" alt="Initial Strata dashboard before probing" width="540">
+</p>
+
+### 2. Transparent routing — PASS
+
+Both endpoints return HTTP 200 through the gateway. Users are served by legacy (schema version 1) and orders by modern (schema version 2). The modern routing button is green.
+
+<p align="center">
+  <img src="docs/images/strata-modern-routing.png" alt="Successful legacy users and modern orders responses" width="540">
+</p>
+
+### 3. Manual rollback — PASS
+
+After selecting **Route orders to legacy**, both endpoints return HTTP 200 from legacy. Orders retain the `/api/orders` path and order ID 101, with schema version 1. The selected routing button is amber.
+
+<p align="center">
+  <img src="docs/images/strata-legacy-rollback.png" alt="Successful rollback to legacy orders" width="540">
+</p>
+
+### 4. Docker legacy shutdown — PASS
+
+The terminal confirms that the legacy container was stopped.
+
+<p align="center">
+  <img src="docs/images/strata-legacy-stopped.png" alt="Docker Compose stops the legacy container" width="606">
+</p>
+
+### 5. Browser fault isolation — PASS
+
+With the modern orders target selected, the users endpoint returns HTTP 502 with a structured gateway error while orders return HTTP 200 from the modern service (schema version 2). The observed browser latency was approximately 4,018 ms for the failed legacy request and 31.5 ms for orders. These individual measurements do not establish a performance SLA.
+
+<p align="center">
+  <img src="docs/images/strata-fault-isolation.png" alt="Legacy users return 502 while modern orders return 200" width="540">
+</p>
+
+### 6. Mobile responsive layout — verified visible section
+
+Device emulation at 393 × 852 shows the topology and routing controls stacked vertically within the viewport. The screenshot does not show the lower response cards or establish full-page overflow behavior.
+
+<p align="center">
+  <img src="docs/images/strata-mobile.png" alt="Strata mobile viewport with stacked topology and controls" width="516">
+</p>
+
+The screenshots document browser rendering, successful routing, rollback, modern routing after rollback, fault isolation and the visible mobile layout. Full-page mobile inspection, exact desktop viewport verification and DevTools Console and Network checks remain pending.
 
 ## Rebuild and stop
 
